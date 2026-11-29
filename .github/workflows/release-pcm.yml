@@ -46,19 +46,18 @@ jobs:
           }]
           (build_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
-          # 2. Copiar carpetas plugins/ (o agrupar los .py de la raíz dentro de plugins/)
-          if (src / "plugins").is_dir():
-              shutil.copytree(src / "plugins", build_dir / "plugins")
-          else:
-              dest_plugins = build_dir / "plugins"
-              dest_plugins.mkdir(parents=True, exist_ok=True)
-              for py_file in src.glob("*.py"):
-                  shutil.copy2(py_file, dest_plugins / py_file.name)
+          # 2. Copiar plugins/ ignorando __pycache__
+          shutil.copytree(
+              src / "plugins",
+              build_dir / "plugins",
+              ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+          )
 
-          if (src / "resources").is_dir():
-              shutil.copytree(src / "resources", build_dir / "resources")
+          # Copiar resources/ a la raíz del ZIP (lo busca en raíz o dentro de plugins/)
+          res_src = (src / "resources") if (src / "resources").is_dir() else (src / "plugins" / "resources")
+          if res_src.is_dir():
+              shutil.copytree(res_src, build_dir / "resources")
 
-          # Calcular tamaño descomprimido antes de comprimir
           install_size = sum(f.stat().st_size for f in build_dir.rglob("*") if f.is_file())
 
           # 3. Empaquetar ZIP
@@ -92,14 +91,14 @@ jobs:
           pkg_sha256 = hashlib.sha256(packages_bytes).hexdigest()
           now_ts = int(time.time())
           now_utc = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now_ts))
-          owner = repo.split("/")[0]
+          owner = repo.split("/")
 
           repo_data = {
               "$schema": "https://gitlab.com",
               "name": f"Repositorio de {owner}",
               "maintainer": {"name": owner},
               "packages": {
-                  "url": f"https://raw.githubusercontent.com/{repo}/{branch}/packages.json",
+                  "url": f"https://githubusercontent.com{repo}/{branch}/packages.json",
                   "sha256": pkg_sha256,
                   "update_time_utc": now_utc,
                   "update_timestamp": now_ts
@@ -107,12 +106,10 @@ jobs:
           }
           Path("repository.json").write_text(json.dumps(repo_data, indent=2), encoding="utf-8")
 
-
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"zip_name={zip_name}\n")
               out.write(f"tag={tag}\n")
           EOF
-
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
