@@ -2,12 +2,15 @@
   "$schema": "https://go.kicad.org/pcm/schemas/v1#/definitions/Repository",
   "name": "Repositorio de Xport-n-Push",
   "maintainer": {
-    "name": "DasReyxr"
+    "name": "DasReyxr",
+    "contact": {
+      "github": "https://github.com/DasReyxr"
+    }
   },
   "packages": {
     "url": "https://raw.githubusercontent.com/DasReyxr/Xport-n-Push/main/packages.json",
-    "sha256": "1e8f6166074d03997d93c97e74c85b61c9d08f11e38a7cda568fc48789dcf34f",
-    "update_time_utc": "2026-11-29 21:15:12",
-    "update_timestamp": 1795986912
+    "sha256": "ea340b870928c85976365b4fff9727a1d9670227c1262cc22dfdf3699b8b33c1",
+    "update_time_utc": "2026-11-29 21:19:16",
+    "update_timestamp": 1795987156
   }
 }
