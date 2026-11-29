@@ -128,6 +128,9 @@ jobs:
 
           Path("packages.json").write_bytes(packages_bytes)
 
+          pkg_sha256 = hashlib.sha256(
+              packages_bytes
+          ).hexdigest()
           
           # 6. Generar resources.zip para los iconos del catálogo PCM
           resources_zip = Path("resources.zip")
