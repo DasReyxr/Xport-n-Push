@@ -106,6 +106,7 @@ jobs:
           }
           Path("repository.json").write_text(json.dumps(repo_data, indent=2), encoding="utf-8")
 
+
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"zip_name={zip_name}\n")
               out.write(f"tag={tag}\n")
