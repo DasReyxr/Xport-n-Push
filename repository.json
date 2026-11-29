@@ -1,13 +1,16 @@
 {
   "$schema": "https://gitlab.com",
-  "name": "Repositorio de DasReyxr",
+  "name": "Repositorio de ['DasReyxr', 'Xport-n-Push']",
   "maintainer": {
-    "name": "DasReyxr"
+    "name": [
+      "DasReyxr",
+      "Xport-n-Push"
+    ]
   },
   "packages": {
     "url": "https://githubusercontent.comDasReyxr/Xport-n-Push/main/packages.json",
-    "sha256": "d275648092a5d13c833d2ad5990a0951afae1486fed7d65a7a6124a19a25d88c",
-    "update_time_utc": "2026-11-29 20:34:50",
-    "update_timestamp": 1795984490
+    "sha256": "dd715968b4524c376302137ff290e392882833f2584511140194ceaf452fc90c",
+    "update_time_utc": "2026-11-29 20:50:55",
+    "update_timestamp": 1795985455
   }
 }

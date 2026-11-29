@@ -19,13 +19,13 @@
       },
       "versions": [
         {
-          "version": "1.0.4",
+          "version": "1.0.9",
           "status": "stable",
           "kicad_version": "8.0",
-          "download_url": "https://github.comDasReyxr/Xport-n-Push/releases/download/v1.0.4/com.github.dasreyxr.kicad-xport-n-push-1.0.4.zip",
-          "download_sha256": "d0e1c66860d8d516f3d2323fe83e6b18c704a61eee9d987d4ed032d35f00b7a5",
-          "download_size": 53903,
-          "install_size": 57440
+          "download_url": "https://github.comDasReyxr/Xport-n-Push/releases/download/v1.0.9/com.github.dasreyxr.kicad-xport-n-push-1.0.9.zip",
+          "download_sha256": "a6af1d79e505707fc79a9d32a1cbb98667d5057dc0eb6ccc09d681c321cc22e5",
+          "download_size": 70473,
+          "install_size": 93004
         }
       ]
     }
