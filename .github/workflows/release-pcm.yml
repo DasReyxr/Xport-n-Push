@@ -146,7 +146,10 @@ jobs:
               ),
               "name": f"Repositorio de {repo_name}",
               "maintainer": {
-                  "name": repo_owner
+                  "name": repo_owner,
+                  "contact": {
+                      "github": f"https://github.com/{repo_owner}"
+                  }
               },
               "packages": {
                   "url": (
