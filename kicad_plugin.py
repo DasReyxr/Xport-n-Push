@@ -57,7 +57,7 @@ def _find_python():
 
 class WorkflowPlugin(pcbnew.ActionPlugin):
     def defaults(self):
-        self.name = "Workflow (Logbook / Export / Commit)"
+        self.name = "Xport n Push"
         self.category = "Custom"
         self.description = "Logbook, exportación y commit desde una sola ventana"
         self.show_toolbar_button = True

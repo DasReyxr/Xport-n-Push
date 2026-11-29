@@ -44,6 +44,10 @@ class BaseTab:
     def run_task(self, project, opts, report, ctx):
         raise NotImplementedError
 
+    def text_blocks(self):
+        """Cuadros de texto de la pestaña, en el orden en que Tab los recorre."""
+        return []
+
     def on_success(self):
         pass
 

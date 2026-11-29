@@ -9,6 +9,7 @@ from .runner import Runner
 from .tabs.commit import CommitTab
 from .tabs.export import ExportTab
 from .tabs.logbook import LogbookTab
+from .widgets import bind_textbox, inner
 
 # Orden de ejecución al correr varias pestañas. El commit SIEMPRE va al final
 # para que recoja el README, las capturas y los exports recién generados.
@@ -50,6 +51,7 @@ class App(ctk.CTk):
 
         self.log = ctk.CTkTextbox(self, height=130, state="disabled", wrap="word")
         self.log.grid(row=4, column=0, sticky="ew", padx=12, pady=6)
+        self.setup_textbox(self.log)
 
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.grid(row=5, column=0, sticky="ew", padx=12, pady=(0, 12))
@@ -77,6 +79,18 @@ class App(ctk.CTk):
 
     def logbook_lines(self):
         return self.get_tab("logbook").peek_lines()
+
+    # ---------- bloques de texto ----------
+    def setup_textbox(self, textbox):
+        """Tab/Shift+Tab/Ctrl+A para un CTkTextbox (lo llaman las pestañas)."""
+        bind_textbox(textbox, lambda: self.focus_next_block(textbox))
+
+    def focus_next_block(self, current):
+        """Tab: salta al siguiente bloque de la pestaña actual y, al final, al log."""
+        tab = next(t for t in self.tabs if t.tab_title == self.tabview.get())
+        ring = tab.text_blocks() + [self.log]
+        i = ring.index(current) if current in ring else -1
+        inner(ring[(i + 1) % len(ring)]).focus_set()
 
     # ---------- navegación ----------
     def _goto(self, index, _event=None):

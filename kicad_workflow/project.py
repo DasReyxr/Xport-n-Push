@@ -39,7 +39,7 @@ class Project:
             pcb=pcb,
             readme=root / "README.md",
             exports=root / "exports",
-            logdir=root / "design" / "logfile",
+            logdir=root /   "logfile",
         )
 
     def in_git_repo(self):

@@ -5,7 +5,7 @@ import subprocess
 
 from .common import TaskError, run_cmd
 
-DEFAULT_PATHS = ["README.md", "design/logfile", "exports"]
+DEFAULT_PATHS = ["README.md", "logfile/", "exports"]
 
 
 def parse_paths(text):
@@ -14,9 +14,13 @@ def parse_paths(text):
 
 def message_from_lines(lines):
     """Primera línea = asunto; el resto, bullets en el cuerpo."""
-    msg = lines[0]
+    msg = lines[0].strip()
     if len(lines) > 1:
-        msg += "\n\n" + "\n".join(f"- {l}" for l in lines[1:])
+        bullets = []
+        for l in lines[1:]:
+            body = l.lstrip()
+            bullets.append(f"{l[: len(l) - len(body)]}- {body}")
+        msg += "\n\n" + "\n".join(bullets)
     return msg
 
 

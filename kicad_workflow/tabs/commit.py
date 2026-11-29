@@ -33,6 +33,7 @@ class CommitTab(BaseTab):
         )
         self.message = ctk.CTkTextbox(self.body, height=70, wrap="word")
         self.message.grid(row=row + 2, column=0, sticky="ew", pady=4)
+        self.app.setup_textbox(self.message)
         self.message.insert("1.0", self.state.get("message", ""))
 
         ctk.CTkLabel(
@@ -41,12 +42,16 @@ class CommitTab(BaseTab):
         ).grid(row=row + 3, column=0, sticky="ew", pady=(8, 0))
         self.paths = ctk.CTkTextbox(self.body, height=70, wrap="none")
         self.paths.grid(row=row + 4, column=0, sticky="ew", pady=4)
+        self.app.setup_textbox(self.paths)
         self.paths.insert("1.0", self.state.get("paths", "\n".join(task.DEFAULT_PATHS)))
 
         self.push_var = tk.BooleanVar(value=self.state.get("push", False))
         ctk.CTkCheckBox(
             self.body, text="Hacer push al terminar", variable=self.push_var
         ).grid(row=row + 5, column=0, sticky="w", pady=(6, 0))
+
+    def text_blocks(self):
+        return [self.message, self.paths]
 
     def get_options(self):
         message = ""

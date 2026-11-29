@@ -33,6 +33,44 @@ def run_cmd(cmd, report, *, cwd=None, env=None, timeout=None, tag=""):
     return r
 
 
+
+def export_pcb_2d(project, dest, report, ctx, side="top", tag=""):
+    """Exporta la vista 2D del PCB en SVG."""
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+
+    cache_key = f"pcb_svg_{side}"
+    cached = ctx.get(cache_key)
+    if cached and Path(cached).is_file():
+        report.log(f"[{tag or 'PCB'}] Reutilizando SVG ({side}) ya generado")
+        shutil.copyfile(cached, dest)
+        return dest
+
+    layers = (
+        "F.Cu,F.Mask,F.Silkscreen,Edge.Cuts"
+        if side == "top"
+        else "B.Cu,B.Mask,B.Silkscreen,Edge.Cuts"
+    )
+    cmd = [
+        KICAD_CLI, "pcb", "export", "svg",
+        "-o", dest,
+        "--layers", layers,
+        "--mode-single",
+        "--fit-page-to-board",
+        "--exclude-drawing-sheet",
+        "--check-zones",
+    ]
+    if side == "bottom":
+        cmd.append("--mirror")
+    cmd.append(project.pcb)
+
+    run_cmd(cmd, report, timeout=300, tag=tag)
+    if not dest.is_file():
+        raise TaskError(f"kicad-cli no generó el SVG del PCB: {dest}")
+    ctx[cache_key] = str(dest)
+    return dest
+
+
 def render_3d(project, dest, report, ctx, quality="high", tag=""):
     """Render 3D con los parámetros de Xport.py.
 
