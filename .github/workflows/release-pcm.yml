@@ -27,9 +27,9 @@ jobs:
           import hashlib, json, os, shutil, time, zipfile
           from pathlib import Path
 
-          run_num = os.environ["GITHUB_RUN_NUMBER"]    # 1, 2, 3...
-          version = f"1.0.{run_num}"                   # ej. 1.0.1
-          tag = f"v{version}"                          # ej. v1.0.1
+          run_num = os.environ["GITHUB_RUN_NUMBER"]
+          version = f"1.0.{run_num}"
+          tag = f"v{version}"
           repo = os.environ["GITHUB_REPOSITORY"]
           branch = "main"
 
@@ -58,6 +58,8 @@ jobs:
           if (src / "resources").is_dir():
               shutil.copytree(src / "resources", build_dir / "resources")
 
+          # Calcular tamaño descomprimido antes de comprimir
+          install_size = sum(f.stat().st_size for f in build_dir.rglob("*") if f.is_file())
 
           # 3. Empaquetar ZIP
           zip_name = f"{meta['identifier']}-{version}.zip"
@@ -93,8 +95,8 @@ jobs:
 
           repo_data = {
               "$schema": "https://gitlab.com",
-              "name": f"Repositorio de {repo.split('/')}",
-              "maintainer": {"name": repo.split('/')},
+              "name": f"Repositorio de {repo.split('/')[0]}",
+              "maintainer": {"name": repo.split('/')[0]},
               "packages": {
                   "url": f"https://githubusercontent.com{repo}/{branch}/packages.json",
                   "sha256": pkg_sha256,
@@ -108,6 +110,7 @@ jobs:
               out.write(f"zip_name={zip_name}\n")
               out.write(f"tag={tag}\n")
           EOF
+
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
