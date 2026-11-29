@@ -128,10 +128,26 @@ jobs:
 
           Path("packages.json").write_bytes(packages_bytes)
 
-          # 6. Generar repository.json
-          pkg_sha256 = hashlib.sha256(
-              packages_bytes
+          
+          # 6. Generar resources.zip para los iconos del catálogo PCM
+          resources_zip = Path("resources.zip")
+          icon = src / "resources" / "icon.png"
+
+          if not icon.is_file():
+              raise FileNotFoundError(f"No se encontró el icono: {icon}")
+
+          with zipfile.ZipFile(
+              resources_zip, "w", zipfile.ZIP_DEFLATED
+          ) as zf:
+              zf.write(
+                  icon,
+                  f"{meta['identifier']}/icon.png"
+              )
+
+          resources_sha256 = hashlib.sha256(
+              resources_zip.read_bytes()
           ).hexdigest()
+
 
           now_ts = int(time.time())
           now_utc = time.strftime(
@@ -157,6 +173,15 @@ jobs:
                       f"{repo}/{branch}/packages.json"
                   ),
                   "sha256": pkg_sha256,
+                  "update_time_utc": now_utc,
+                  "update_timestamp": now_ts
+              },
+              "resources": {
+                  "url": (
+                      f"https://raw.githubusercontent.com/"
+                      f"{repo}/{branch}/resources.zip"
+                  ),
+                  "sha256": resources_sha256,
                   "update_time_utc": now_utc,
                   "update_timestamp": now_ts
               }
@@ -192,6 +217,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git pull origin main --rebase
           cp /tmp/packages.json /tmp/repository.json .
-          git add packages.json repository.json
+          git add packages.json repository.json resources.zip
           git commit -m "chore(pcm): update index for ${{ steps.build.outputs.tag }} [skip ci]" || exit 0
           git push origin main
