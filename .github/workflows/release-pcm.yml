@@ -46,12 +46,18 @@ jobs:
           }]
           (build_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
-          # 2. Copiar carpetas plugins/ y resources/ (si existe)
-          shutil.copytree(src / "plugins", build_dir / "plugins")
+          # 2. Copiar carpetas plugins/ (o agrupar los .py de la raíz dentro de plugins/)
+          if (src / "plugins").is_dir():
+              shutil.copytree(src / "plugins", build_dir / "plugins")
+          else:
+              dest_plugins = build_dir / "plugins"
+              dest_plugins.mkdir(parents=True, exist_ok=True)
+              for py_file in src.glob("*.py"):
+                  shutil.copy2(py_file, dest_plugins / py_file.name)
+
           if (src / "resources").is_dir():
               shutil.copytree(src / "resources", build_dir / "resources")
 
-          install_size = sum(f.stat().st_size for f in build_dir.rglob("*") if f.is_file())
 
           # 3. Empaquetar ZIP
           zip_name = f"{meta['identifier']}-{version}.zip"
