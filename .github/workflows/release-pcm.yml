@@ -92,19 +92,21 @@ jobs:
           pkg_sha256 = hashlib.sha256(packages_bytes).hexdigest()
           now_ts = int(time.time())
           now_utc = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now_ts))
+          owner = repo.split("/")[0]
 
           repo_data = {
               "$schema": "https://gitlab.com",
-              "name": f"Repositorio de {repo.split('/')[0]}",
-              "maintainer": {"name": repo.split('/')[0]},
+              "name": f"Repositorio de {owner}",
+              "maintainer": {"name": owner},
               "packages": {
-                  "url": f"https://githubusercontent.com{repo}/{branch}/packages.json",
+                  "url": f"https://raw.githubusercontent.com/{repo}/{branch}/packages.json",
                   "sha256": pkg_sha256,
                   "update_time_utc": now_utc,
                   "update_timestamp": now_ts
               }
           }
           Path("repository.json").write_text(json.dumps(repo_data, indent=2), encoding="utf-8")
+
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"zip_name={zip_name}\n")
