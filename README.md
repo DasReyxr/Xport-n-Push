@@ -1,5 +1,5 @@
 # Xport-n-Push
-![img](resources/Icon.png)
+![img](resources/icon.png)
 
 Plugin para KiCad que automatiza la generación de vistas 2D/3D, esquemáticos y entradas de logbook.
 Un botón en el editor de PCB abre una ventana con tres pestañas independientes:
