@@ -20,60 +20,93 @@ jobs:
         with:
           ref: main
 
+
       - name: Package PCM ZIP and generate JSONs
         id: build
         run: |
           python3 - << 'EOF'
-          import hashlib, json, os, shutil, time, zipfile
+          import hashlib
+          import json
+          import os
+          import shutil
+          import time
+          import zipfile
           from pathlib import Path
 
           run_num = os.environ["GITHUB_RUN_NUMBER"]
           version = f"1.0.{run_num}"
           tag = f"v{version}"
           repo = os.environ["GITHUB_REPOSITORY"]
+          repo_owner, repo_name = repo.split("/", 1)
           branch = "main"
 
           src = Path(".")
           build_dir = Path("build_pcm")
-          build_dir.mkdir(exist_ok=True)
 
-          # 1. Leer metadata.json base y preparar metadata interno del ZIP
-          meta = json.loads((src / "metadata.json").read_text(encoding="utf-8"))
+          if build_dir.exists():
+              shutil.rmtree(build_dir)
+
+          build_dir.mkdir()
+
+          # 1. Metadata del paquete
+          meta = json.loads(
+              (src / "metadata.json").read_text(encoding="utf-8")
+          )
+
           meta["versions"] = [{
               "version": version,
               "status": "stable",
-              "kicad_version": "8.0"
+              "kicad_version": "10.0"
           }]
-          (build_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
-          # 2. Copiar plugins/ ignorando __pycache__
+          (build_dir / "metadata.json").write_text(
+              json.dumps(meta, indent=2),
+              encoding="utf-8"
+          )
+
+          # 2. Copiar plugins
           shutil.copytree(
               src / "plugins",
               build_dir / "plugins",
               ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
           )
 
-          # Copiar resources/ a la raíz del ZIP (lo busca en raíz o dentro de plugins/)
-          res_src = (src / "resources") if (src / "resources").is_dir() else (src / "plugins" / "resources")
+          # 3. Copiar resources
+          res_src = src / "resources"
+
           if res_src.is_dir():
               shutil.copytree(res_src, build_dir / "resources")
 
-          install_size = sum(f.stat().st_size for f in build_dir.rglob("*") if f.is_file())
+          install_size = sum(
+              f.stat().st_size
+              for f in build_dir.rglob("*")
+              if f.is_file()
+          )
 
-          # 3. Empaquetar ZIP
+          # 4. Crear ZIP
           zip_name = f"{meta['identifier']}-{version}.zip"
           zip_path = Path(zip_name)
-          with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+
+          with zipfile.ZipFile(
+              zip_path, "w", zipfile.ZIP_DEFLATED
+          ) as zf:
               for f in sorted(build_dir.rglob("*")):
                   if f.is_file():
                       zf.write(f, f.relative_to(build_dir))
 
           download_size = zip_path.stat().st_size
-          download_sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-          download_url = f"https://github.com/{repo}/releases/download/{tag}/{zip_name}"
+          download_sha256 = hashlib.sha256(
+              zip_path.read_bytes()
+          ).hexdigest()
 
-          # 4. Generar packages.json
+          download_url = (
+              f"https://github.com/{repo}/releases/download/"
+              f"{tag}/{zip_name}"
+          )
+
+          # 5. Generar packages.json
           pkg_entry = dict(meta)
+
           pkg_entry["versions"] = [{
               "version": version,
               "status": "stable",
@@ -83,38 +116,62 @@ jobs:
               "download_size": download_size,
               "install_size": install_size
           }]
-          owner = repo.split("/")
+
           packages_data = {
-              "name": f"Repositorio de {owner}",
+              "name": f"Repositorio de {repo_name}",
               "packages": [pkg_entry]
           }
-          packages_bytes = json.dumps(packages_data, indent=2).encode("utf-8")
+
+          packages_bytes = json.dumps(
+              packages_data, indent=2
+          ).encode("utf-8")
+
           Path("packages.json").write_bytes(packages_bytes)
 
-          # 5. Generar repository.json
-          pkg_sha256 = hashlib.sha256(packages_bytes).hexdigest()
+          # 6. Generar repository.json
+          pkg_sha256 = hashlib.sha256(
+              packages_bytes
+          ).hexdigest()
+
           now_ts = int(time.time())
-          now_utc = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now_ts))
+          now_utc = time.strftime(
+              "%Y-%m-%d %H:%M:%S",
+              time.gmtime(now_ts)
+          )
 
           repo_data = {
-              "$schema": "https://gitlab.com",
-              "name": f"Repositorio de {owner}",
-              "maintainer": {"name": owner},
+              "$schema": (
+                  "https://go.kicad.org/pcm/schemas/v1"
+                  "#/definitions/Repository"
+              ),
+              "name": f"Repositorio de {repo_name}",
+              "maintainer": {
+                  "name": repo_owner
+              },
               "packages": {
-                  "url": f"https://githubusercontent.com/{repo}/{branch}/packages.json",
+                  "url": (
+                      f"https://raw.githubusercontent.com/"
+                      f"{repo}/{branch}/packages.json"
+                  ),
                   "sha256": pkg_sha256,
                   "update_time_utc": now_utc,
                   "update_timestamp": now_ts
               }
           }
-          Path("repository.json").write_text(json.dumps(repo_data, indent=2), encoding="utf-8")
 
+          Path("repository.json").write_text(
+              json.dumps(repo_data, indent=2),
+              encoding="utf-8"
+          )
 
-
+          # 7. Outputs para GitHub Actions
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"zip_name={zip_name}\n")
               out.write(f"tag={tag}\n")
+
           EOF
+
+
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -129,7 +186,7 @@ jobs:
           git reset --hard HEAD
           git clean -fd
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@://github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git pull origin main --rebase
           cp /tmp/packages.json /tmp/repository.json .
           git add packages.json repository.json
