@@ -70,10 +70,6 @@ jobs:
 
           download_size = zip_path.stat().st_size
           download_sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-          download_url = f"https://github.com{repo}/releases/download/{tag}/{zip_name}"
-
-                    download_size = zip_path.stat().st_size
-          download_sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
           download_url = f"https://github.com/{repo}/releases/download/{tag}/{zip_name}"
 
           # 4. Generar packages.json
