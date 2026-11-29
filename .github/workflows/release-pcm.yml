@@ -98,7 +98,7 @@ jobs:
               "name": f"Repositorio de {owner}",
               "maintainer": {"name": owner},
               "packages": {
-                  "url": f"https://githubusercontent.com{repo}/{branch}/packages.json",
+                  "url": f"https://githubusercontent.com/{repo}/{branch}/packages.json",
                   "sha256": pkg_sha256,
                   "update_time_utc": now_utc,
                   "update_timestamp": now_ts
