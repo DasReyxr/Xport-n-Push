@@ -1,0 +1,120 @@
+name: Build and Release KiCad PCM
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'packages.json'
+      - 'repository.json'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Package PCM ZIP and generate JSONs
+        id: build
+        run: |
+          python3 - << 'EOF'
+          import hashlib, json, os, shutil, time, zipfile
+          from pathlib import Path
+
+          run_num = os.environ["GITHUB_RUN_NUMBER"]    # 1, 2, 3...
+          version = f"1.0.{run_num}"                   # ej. 1.0.1
+          tag = f"v{version}"                          # ej. v1.0.1
+          repo = os.environ["GITHUB_REPOSITORY"]
+          branch = "main"
+
+          src = Path(".")
+          build_dir = Path("build_pcm")
+          build_dir.mkdir(exist_ok=True)
+
+          # 1. Leer metadata.json base y preparar metadata interno del ZIP
+          meta = json.loads((src / "metadata.json").read_text(encoding="utf-8"))
+          meta["versions"] = [{
+              "version": version,
+              "status": "stable",
+              "kicad_version": "8.0"
+          }]
+          (build_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+          # 2. Copiar carpetas plugins/ y resources/ (si existe)
+          shutil.copytree(src / "plugins", build_dir / "plugins")
+          if (src / "resources").is_dir():
+              shutil.copytree(src / "resources", build_dir / "resources")
+
+          install_size = sum(f.stat().st_size for f in build_dir.rglob("*") if f.is_file())
+
+          # 3. Empaquetar ZIP
+          zip_name = f"{meta['identifier']}-{version}.zip"
+          zip_path = Path(zip_name)
+          with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+              for f in sorted(build_dir.rglob("*")):
+                  if f.is_file():
+                      zf.write(f, f.relative_to(build_dir))
+
+          download_size = zip_path.stat().st_size
+          download_sha256 = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+          download_url = f"https://github.com{repo}/releases/download/{tag}/{zip_name}"
+
+          # 4. Generar packages.json
+          pkg_entry = dict(meta)
+          pkg_entry["versions"] = [{
+              "version": version,
+              "status": "stable",
+              "kicad_version": "8.0",
+              "download_url": download_url,
+              "download_sha256": download_sha256,
+              "download_size": download_size,
+              "install_size": install_size
+          }]
+          packages_data = {"packages": [pkg_entry]}
+          packages_bytes = json.dumps(packages_data, indent=2).encode("utf-8")
+          Path("packages.json").write_bytes(packages_bytes)
+
+          # 5. Generar repository.json
+          pkg_sha256 = hashlib.sha256(packages_bytes).hexdigest()
+          now_ts = int(time.time())
+          now_utc = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(now_ts))
+
+          repo_data = {
+              "$schema": "https://gitlab.com",
+              "name": f"Repositorio de {repo.split('/')}",
+              "maintainer": {"name": repo.split('/')},
+              "packages": {
+                  "url": f"https://githubusercontent.com{repo}/{branch}/packages.json",
+                  "sha256": pkg_sha256,
+                  "update_time_utc": now_utc,
+                  "update_timestamp": now_ts
+              }
+          }
+          Path("repository.json").write_text(json.dumps(repo_data, indent=2), encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"zip_name={zip_name}\n")
+              out.write(f"tag={tag}\n")
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.build.outputs.tag }}
+          name: Release ${{ steps.build.outputs.tag }}
+          files: ${{ steps.build.outputs.zip_name }}
+
+      - name: Commit updated repository.json and packages.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@://github.com"
+          git pull origin main --rebase
+          git add packages.json repository.json
+          git commit -m "chore(pcm): update index for ${{ steps.build.outputs.tag }} [skip ci]" || exit 0
+          git push origin main

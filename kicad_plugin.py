@@ -30,7 +30,7 @@ def _clean_env():
 def _candidates():
     env = os.environ.get("KICAD_WORKFLOW_PYTHON")
     if env:
-        yield env
+        yield env1
     venv = Path.home() / ".venvs" / "kicad-workflow"
     yield str(venv / "bin" / "python")
     yield str(venv / "Scripts" / "python.exe")
@@ -61,7 +61,7 @@ class WorkflowPlugin(pcbnew.ActionPlugin):
         self.category = "Custom"
         self.description = "Logbook, exportación y commit desde una sola ventana"
         self.show_toolbar_button = True
-        icon = HERE / "icon.png"
+        icon = HERE / "resources" / "icon.png"
         if icon.exists():
             self.icon_file_name = str(icon)
 

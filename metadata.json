@@ -1,0 +1,18 @@
+{
+  "$schema": "https://kicad.org",
+  "name": "Xport-n-Push",
+  "description": "Exportación automatizada y bitácora visual para proyectos KiCad.",
+  "description_full": "Plugin para KiCad que automatiza la generación de vistas 2D/3D, esquemáticos y entradas de logbook.",
+  "identifier": "com.github.dasreyxr.kicad-xport-n-push",
+  "type": "plugin",
+  "author": {
+    "name": "dasreyxr",
+    "contact": {
+      "github": "https://github.com/dasreyxr"
+    }
+  },
+  "license": "MIT",
+  "resources": {
+    "homepage": "https://github.com/dasreyxr/Xport-n-Push"
+  }
+}
