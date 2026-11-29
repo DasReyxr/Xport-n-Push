@@ -126,3 +126,11 @@ jobs:
           git add packages.json repository.json
           git commit -m "chore(pcm): update index for ${{ steps.build.outputs.tag }} [skip ci]" || exit 0
           git push origin main
+      - name: Commit updated repository.json and packages.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@://github.com"
+          git add packages.json repository.json
+          git commit -m "chore(pcm): update index for ${{ steps.build.outputs.tag }} [skip ci]" || exit 0
+          git pull origin main --rebase -X ours
+          git push origin main
