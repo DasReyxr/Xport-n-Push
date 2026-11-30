@@ -3,7 +3,9 @@
 import shlex
 import shutil
 import subprocess
+import re
 from pathlib import Path
+
 
 KICAD_CLI = "kicad-cli"
 
@@ -35,7 +37,7 @@ def run_cmd(cmd, report, *, cwd=None, env=None, timeout=None, tag=""):
 
 
 def export_pcb_2d(project, dest, report, ctx, side="top", tag=""):
-    """Exporta la vista 2D del PCB en SVG."""
+    """Exporta la vista 2D del PCB en SVG ajustada a un ancho estándar en píxeles."""
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
 
@@ -56,7 +58,7 @@ def export_pcb_2d(project, dest, report, ctx, side="top", tag=""):
         "-o", dest,
         "--layers", layers,
         "--mode-single",
-        "--fit-page-to-board",
+        "--page-size-mode", "2",
         "--exclude-drawing-sheet",
         "--check-zones",
     ]
@@ -67,6 +69,17 @@ def export_pcb_2d(project, dest, report, ctx, side="top", tag=""):
     run_cmd(cmd, report, timeout=300, tag=tag)
     if not dest.is_file():
         raise TaskError(f"kicad-cli no generó el SVG del PCB: {dest}")
+
+    # Normaliza el tamaño del SVG a un ancho estándar manteniendo la proporción
+    svg_text = dest.read_text(encoding="utf-8")
+    vb = re.search(r'viewBox="[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)"', svg_text)
+    if vb:
+        w, h = float(vb.group(1)), float(vb.group(2))
+        target_height_px = round(target_width_px * (h / w))
+        svg_text = re.sub(r'width="[^"]+"', f'width="{target_width_px}px"', svg_text, count=1)
+        svg_text = re.sub(r'height="[^"]+"', f'height="{target_height_px}px"', svg_text, count=1)
+        dest.write_text(svg_text, encoding="utf-8")
+
     ctx[cache_key] = str(dest)
     return dest
 
