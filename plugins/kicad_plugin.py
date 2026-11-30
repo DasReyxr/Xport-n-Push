@@ -58,12 +58,18 @@ def _find_python():
 class WorkflowPlugin(pcbnew.ActionPlugin):
     def defaults(self):
         self.name = "Xport n Push"
-        self.category = "Custom"
+        self.category = "Export / Git"
         self.description = "Logbook, exportación y commit desde una sola ventana"
         self.show_toolbar_button = True
-        icon = HERE / "resources" / "icon.png"
-        if icon.exists():
-            self.icon_file_name = str(icon)
+        
+        here = Path(__file__).resolve().parent
+        for candidate in (
+            here.parent / "resources" / "icon.png",                         # Local: repo/resources/icon.png
+            here.parent.parent / "resources" / here.name / "icon.png",      # PCM: 3rdparty/resources/<id>/icon.png
+        ):
+            if candidate.is_file():
+                self.icon_file_name = str(candidate)
+                break
 
     def Run(self):
         try:
