@@ -2,6 +2,8 @@
 
 from functools import partial
 from tkinter import messagebox
+import tkinter as tk
+from pathlib import Path 
 
 import customtkinter as ctk
 
@@ -24,7 +26,19 @@ class App(ctk.CTk):
         self.runner = Runner()
         self._indeterminate = False
 
-        self.title(f"Workflow - {project.name}")
+        self.title(f"Xport n Push - {project.name}")
+
+        base_dir = Path(__file__).resolve().parent
+        for candidate in (
+            base_dir.parent.parent / "resources" / "icon.png",  # Instalado en PCM (3rdparty/plugins/.../resources/icon.png)
+            base_dir.parent / "resources" / "icon.png",         # Si resources está dentro de plugins/
+        ):
+            if candidate.is_file():
+                icon_img = tk.PhotoImage(file=str(candidate))
+                self.iconphoto(True, icon_img)
+                self._icon_ref = icon_img  # Evita que el garbage collector de Python borre el icono
+                break
+
         self.geometry("740x680")
         self.minsize(620, 560)
         self.grid_columnconfigure(0, weight=1)
@@ -216,7 +230,7 @@ class App(ctk.CTk):
 
     def _on_close(self):
         if self.runner.busy and not messagebox.askyesno(
-            "Workflow", "Hay una ejecución en curso. ¿Cerrar de todos modos?", parent=self
+            "Xport n Push", "Hay una ejecución en curso. ¿Cerrar de todos modos?", parent=self
         ):
             return
         self.save_all()

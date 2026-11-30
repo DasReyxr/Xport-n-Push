@@ -36,7 +36,8 @@ def run_cmd(cmd, report, *, cwd=None, env=None, timeout=None, tag=""):
 
 
 
-def export_pcb_2d(project, dest, report, ctx, side="top", tag=""):
+
+def export_pcb_2d(project, dest, report, ctx, side="top", target_width_px=1200, tag=""):
     """Exporta la vista 2D del PCB en SVG ajustada a un ancho estándar en píxeles."""
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)

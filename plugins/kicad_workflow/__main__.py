@@ -1,6 +1,7 @@
 """Punto de entrada: python -m kicad_workflow <carpeta_del_proyecto>"""
 
 import sys
+from pathlib import Path 
 
 
 def main():
@@ -26,7 +27,7 @@ def main():
         return 1
 
     ctk.set_appearance_mode("system")
-    ctk.set_default_color_theme("blue")
+    ctk.set_default_color_theme(str(Path(__file__).with_name("theme.json")))
     App(project, Config(project.root)).mainloop()
     return 0
 

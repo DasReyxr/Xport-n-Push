@@ -1,6 +1,8 @@
 """Comportamiento común de los CTkTextbox: Tab, Shift+Tab y Ctrl+A."""
+ACCENT = "#883ace"
+ACCENT_DARK = "#5b0da1"
 
-
+    
 def inner(textbox):
     """El tk.Text real que vive dentro de un CTkTextbox."""
     return getattr(textbox, "_textbox", textbox)
@@ -9,6 +11,9 @@ def inner(textbox):
 def bind_textbox(textbox, on_next):
     """Tab -> siguiente bloque (on_next) · Shift+Tab -> tabulador · Ctrl+A -> seleccionar todo."""
     text = inner(textbox)
+    text.configure(selectbackground=ACCENT, selectforeground="white",
+                   inactiveselectbackground=ACCENT_DARK)
+
 
     def next_block(_event):
         on_next()
