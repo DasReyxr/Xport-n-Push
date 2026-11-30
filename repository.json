@@ -9,14 +9,14 @@
   },
   "packages": {
     "url": "https://raw.githubusercontent.com/DasReyxr/Xport-n-Push/main/packages.json",
-    "sha256": "42cce06592a488f24159d8039d111db68f0af17bbb8670352d1f43e4952ddd0d",
-    "update_time_utc": "2026-11-30 00:29:35",
-    "update_timestamp": 1795998575
+    "sha256": "f4e26e18de9b08aa84d12c5ad32e9df7a0e4820c79b0ea4f0d0de8a86c186465",
+    "update_time_utc": "2026-11-30 00:50:27",
+    "update_timestamp": 1795999827
   },
   "resources": {
     "url": "https://raw.githubusercontent.com/DasReyxr/Xport-n-Push/main/resources.zip",
-    "sha256": "e1d12e88ebbb7bc40e59662003899a93f1677ab5b13f9daa372dd5a99ebf1bf0",
-    "update_time_utc": "2026-11-30 00:29:35",
-    "update_timestamp": 1795998575
+    "sha256": "21da43e5a4abbcbd9e0801eb1080a9289e83e86486a981c111288c015f25b4b5",
+    "update_time_utc": "2026-11-30 00:50:27",
+    "update_timestamp": 1795999827
   }
 }
