@@ -110,7 +110,7 @@ jobs:
           pkg_entry["versions"] = [{
               "version": version,
               "status": "stable",
-              "kicad_version": "8.0",
+              "kicad_version": "10.0",
               "download_url": download_url,
               "download_sha256": download_sha256,
               "download_size": download_size,
@@ -213,13 +213,13 @@ jobs:
 
       - name: Commit updated repository.json and packages.json
         run: |
-          cp packages.json repository.json /tmp/
+          cp packages.json repository.json resources.zip /tmp/
           git reset --hard HEAD
           git clean -fd
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git pull origin main --rebase
-          cp /tmp/packages.json /tmp/repository.json .
+          cp /tmp/packages.json /tmp/repository.json /tmp/resources.zip .
           git add packages.json repository.json resources.zip
           git commit -m "chore(pcm): update index for ${{ steps.build.outputs.tag }} [skip ci]" || exit 0
           git push origin main
