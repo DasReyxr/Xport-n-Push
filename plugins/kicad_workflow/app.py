@@ -12,10 +12,11 @@ from .tabs.commit import CommitTab
 from .tabs.export import ExportTab
 from .tabs.logbook import LogbookTab
 from .widgets import bind_textbox, inner
+from .tabs.about import AboutTab
 
 # Orden de ejecución al correr varias pestañas. El commit SIEMPRE va al final
 # para que recoja el README, las capturas y los exports recién generados.
-TAB_CLASSES = [LogbookTab, ExportTab, CommitTab]
+TAB_CLASSES = [LogbookTab, ExportTab, CommitTab, AboutTab]
 
 
 class App(ctk.CTk):
@@ -83,6 +84,16 @@ class App(ctk.CTk):
             self.bind_all(f"<Control-Key-{i + 1}>", partial(self._goto, i))
         self.bind_all("<Control-Return>", lambda e: self.run_current())
         self.bind_all("<Control-Shift-Return>", lambda e: self.run_checked())
+        self.bind("<Control-w>", lambda event: self._on_close())
+        self.bind("<Control-W>", lambda event: self._on_close())
+        self.bind_all("<Control-Tab>", lambda e: self._step_tab(1))
+        self.bind_all("<Control-ISO_Left_Tab>", lambda e: self._step_tab(-1))
+        self.bind_all("<Control-Shift-Tab>", lambda e: self._step_tab(-1))
+        self.bind_class("Text", "<Control-Tab>", lambda e: self._step_tab(1))
+        self.bind_class("Text", "<Control-ISO_Left_Tab>", lambda e: self._step_tab(-1))
+
+
+
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         self.tabs[0].focus()
@@ -93,6 +104,12 @@ class App(ctk.CTk):
 
     def logbook_lines(self):
         return self.get_tab("logbook").peek_lines()
+
+    def _step_tab(self, delta: int):
+        titles = [t.tab_title for t in self.tabs]
+        idx = (titles.index(self.tabview.get()) + delta) % len(titles)
+        return self._goto(idx)
+
 
     # ---------- bloques de texto ----------
     def setup_textbox(self, textbox):
@@ -116,7 +133,10 @@ class App(ctk.CTk):
     def run_current(self):
         current = self.tabview.get()
         tab = next(t for t in self.tabs if t.tab_title == current)
+        if not getattr(tab, "runnable", True):
+            return
         self._execute([tab])
+
 
     def run_checked(self):
         self._execute([t for t in self.tabs if t.included])  # ya en orden 1, 2, 3

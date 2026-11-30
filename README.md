@@ -1,6 +1,6 @@
 # Xport-n-Push
 ![img](resources/Icon.png)
-
+![UI](src/README/image-1.png)
 Plugin para KiCad que automatiza la generación de vistas 2D/3D, esquemáticos y entradas de logbook.
 Un botón en el editor de PCB abre una ventana con tres pestañas independientes:
 
@@ -38,4 +38,9 @@ Otro intérprete: define `KICAD_WORKFLOW_PYTHON`. Errores de arranque: `~/.cache
 Probar desde terminal con un proyecto de prueba:
 ```bash
 PYTHONPATH=plugins ~/.venvs/kicad-workflow/bin/python -m kicad_workflow CAD_Test
+```
+
+venv
+```
+~/.venvs/kicad-workflow/bin/pip 
 ```

@@ -15,13 +15,20 @@ def bind_textbox(textbox, on_next):
                    inactiveselectbackground=ACCENT_DARK)
 
 
-    def next_block(_event):
+    def next_block(event):
+        if event.state & 0x0004:  # Ctrl+Tab -> cambiar pestaña hacia adelante
+            app = event.widget.winfo_toplevel()
+            return app._step_tab(1) if hasattr(app, "_step_tab") else None
         on_next()
         return "break"  # evita que Tk inserte el tabulador
 
     def insert_tab(event):
+        if event.state & 0x0004:  # Ctrl+Shift+Tab -> cambiar pestaña hacia atrás
+            app = event.widget.winfo_toplevel()
+            return app._step_tab(-1) if hasattr(app, "_step_tab") else None
         event.widget.insert("insert", "\t")
         return "break"
+
 
     def select_all(event):
         w = event.widget
