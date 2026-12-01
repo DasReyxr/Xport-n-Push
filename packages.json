@@ -24,9 +24,9 @@
           "status": "stable",
           "kicad_version": "10.0",
           "download_url": "https://github.com/DasReyxr/Xport-n-Push/releases/download/v1.1.0/com.github.dasreyxr.kicad-xport-n-push-1.1.0.zip",
-          "download_sha256": "7cfa5ab8329c2ac24208780591c8e83c72615011b8437a6b0438e551086b7669",
-          "download_size": 341544,
-          "install_size": 383310
+          "download_sha256": "3d7caa89e562ff571da420378ca4a41228429a87152f883cc69948a5457ee93a",
+          "download_size": 341812,
+          "install_size": 384030
         }
       ]
     }
