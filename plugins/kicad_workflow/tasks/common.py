@@ -37,12 +37,21 @@ def run_cmd(cmd, report, *, cwd=None, env=None, timeout=None, tag=""):
 
 
 
-def export_pcb_2d(project, dest, report, ctx, side="top", target_width_px=1200, tag=""):
-    """Exporta la vista 2D del PCB en SVG ajustada a un ancho estándar en píxeles."""
+
+
+def export_pcb_2d(project, dest, report, ctx, side="top", target_width_px=1200, tag="", mirror=None):
+    """Exporta la vista 2D del PCB en SVG ajustada a un ancho estándar en píxeles.
+
+    mirror=None conserva el comportamiento anterior (la cara bottom sale en espejo,
+    como en Xport); el Logbook pasa mirror=False para verla tal cual desde arriba.
+    """
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
+    if mirror is None:
+        mirror = side == "bottom"
 
-    cache_key = f"pcb_svg_{side}"
+    # El espejo forma parte de la clave: si no, Exportar reutilizaría el SVG sin espejo del Logbook
+    cache_key = f"pcb_svg_{side}_{'mirror' if mirror else 'plain'}"
     cached = ctx.get(cache_key)
     if cached and Path(cached).is_file():
         report.log(f"[{tag or 'PCB'}] Reutilizando SVG ({side}) ya generado")
@@ -63,7 +72,7 @@ def export_pcb_2d(project, dest, report, ctx, side="top", target_width_px=1200, 
         "--exclude-drawing-sheet",
         "--check-zones",
     ]
-    if side == "bottom":
+    if mirror:
         cmd.append("--mirror")
     cmd.append(project.pcb)
 

@@ -27,18 +27,27 @@ def parse_lines(text):
     return out
 
 
-def format_entry(now, lines, png_name=None):
+def format_entry(now, lines, images=None):
+    """images: lista de (etiqueta, archivo), p. ej. [("top", "..._top.svg")]."""
     entry = f"# {now.strftime('%m-%d-%y - %H:%M')}\n"
     for i, line in enumerate(lines):
         indent, body = split_indent(line)
         if i == 0:
             indent = ""  # un primer punto sangrado se vería como bloque de código
         entry += f"{indent}- {body}\n"
-    if png_name:
-        # La línea en blanco evita que Markdown pegue la imagen al último bullet
-        entry += f"\n![{now.strftime('%m-%d')}](logfile/{png_name})\n"
+    for label, name in images or []:
+        # Línea en blanco antes de cada imagen: no se pega al bullet ni a la otra imagen
+        entry += f"\n![{now.strftime('%m-%d')} {label}](logfile/{name})\n"
     return entry + "\n"
 
+
+
+def _unique_stem(logdir, now):
+    base = now.strftime("%m-%d-%y_%H%M")
+    stem, n = base, 2
+    while (logdir / f"{stem}_top.svg").exists():
+        stem, n = f"{base}-{n}", n + 1
+    return stem
 
 def prepend_to_readme(readme, entry):
     """Lo más nuevo arriba: la entrada va al inicio del archivo."""
@@ -60,14 +69,18 @@ def run(project, opts, report, ctx):
         raise TaskError("El Logbook está vacío")
 
     now = datetime.now()
-    img_name = None
+    images = []
     if opts.get("capture", True):
-        # Si _unique_png_name devuelve algo como '11-29-26_1126.png', cámbiale la extensión a .svg
-        img_name = Path(_unique_png_name(project.logdir, now)).with_suffix(".svg").name
-        report.status("Logbook: exportando vista 2D del PCB…")
-        export_pcb_2d(project, project.logdir / img_name, report, ctx, side="top", tag="logbook")
-        #render_3d(project, project.logdir / png_name, report, ctx, tag="logbook")
+        stem = _unique_stem(project.logdir, now)
+        report.status("Logbook: exportando vistas 2D del PCB…")
+        for side in ("top", "bottom"):
+            name = f"{stem}_{side}.svg"
+            export_pcb_2d(project, project.logdir / name, report, ctx,
+                          side=side, mirror=False, tag=f"logbook-{side}")
+            images.append((side, name))
+    else:
+        report.log("[logbook] Sin captura: la casilla «Incluir captura» está desmarcada")
 
     report.status("Logbook: escribiendo README…")
-    prepend_to_readme(project.readme, format_entry(now, lines, img_name))
+    prepend_to_readme(project.readme, format_entry(now, lines, images))
     report.log(f"[logbook] Entrada agregada a {project.readme.name}")
