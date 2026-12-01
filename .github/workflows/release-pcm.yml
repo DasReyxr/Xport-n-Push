@@ -47,11 +47,12 @@ jobs:
             if pkg_file.is_file():
                 try:
                     old_data = json.loads(pkg_file.read_text(encoding="utf-8"))
-                    old_ver = old_data["packages"]["versions"]["version"]
+                    old_ver = old_data["packages"][0]["versions"][0]["version"]
                     if old_ver.startswith(f"{base_version}."):
                         patch = int(old_ver.split(".")[-1]) + 1
                 except Exception:
                     patch = 0
+
 
             version = f"{base_version}.{patch}"
             tag = f"v{version}"
