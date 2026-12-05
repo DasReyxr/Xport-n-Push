@@ -8,6 +8,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 from .runner import Runner
+from .tabs.base import BaseTab
 from .tabs.commit import CommitTab
 from .tabs.export import ExportTab
 from .tabs.logbook import LogbookTab
@@ -100,7 +101,7 @@ class App(ctk.CTk):
 
     # ---------- acceso entre pestañas ----------
     def get_tab(self, key):
-        return next(t for t in self.tabs if t.key == key)
+        return next(t for t in self.tabs if getattr(t, "key", None) == key)
 
     def logbook_lines(self):
         return self.get_tab("logbook").peek_lines()
@@ -117,30 +118,32 @@ class App(ctk.CTk):
         bind_textbox(textbox, lambda: self.focus_next_block(textbox))
 
     def focus_next_block(self, current):
-        """Tab: salta al siguiente bloque de la pestaña actual y, al final, al log."""
-        tab = next(t for t in self.tabs if t.tab_title == self.tabview.get())
-        ring = tab.text_blocks() + [self.log]
+        tab = next((t for t in self.tabs if getattr(t, "tab_title", None) == self.tabview.get()), None)
+        blocks = tab.text_blocks() if isinstance(tab, BaseTab) else []
+        ring = blocks + [self.log]
         i = ring.index(current) if current in ring else -1
         inner(ring[(i + 1) % len(ring)]).focus_set()
 
     # ---------- navegación ----------
     def _goto(self, index, _event=None):
-        self.tabview.set(self.tabs[index].tab_title)
-        self.tabs[index].focus()
+        tab = self.tabs[index]
+        self.tabview.set(tab.tab_title)
+        getattr(tab, "focus", lambda: None)()
         return "break"
 
     # ---------- ejecución ----------
     def run_current(self):
         current = self.tabview.get()
-        tab = next(t for t in self.tabs if t.tab_title == current)
-        if not getattr(tab, "runnable", True):
+        tab = next((t for t in self.tabs if getattr(t, "tab_title", None) == current), None)
+        if not isinstance(tab, BaseTab):  
+            self.set_status("Esta pestaña no ejecuta nada")
             return
         self._execute([tab])
 
 
     def run_checked(self):
-        self._execute([t for t in self.tabs if t.included])  # ya en orden 1, 2, 3
-
+        self._execute([t for t in self.tabs if isinstance(t, BaseTab) and t.included])
+    
     def _execute(self, tabs):
         if self.runner.busy:
             return
@@ -245,8 +248,8 @@ class App(ctk.CTk):
     # ---------- estado / cierre ----------
     def save_all(self):
         for t in self.tabs:
-            t.save_state()
-        self.config.save()
+            if isinstance(t, BaseTab):
+                t.save_state()
 
     def _on_close(self):
         if self.runner.busy and not messagebox.askyesno(

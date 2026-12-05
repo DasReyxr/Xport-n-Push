@@ -1,3 +1,10 @@
+# 11-30-26 - 20:49
+- prueba
+
+![11-30 top](logfile/11-30-26_2049_top.svg)
+
+![11-30 bottom](logfile/11-30-26_2049_bottom.svg)
+
 # 11-29-26 - 18:18
 - Minor fixes on PCB
 
