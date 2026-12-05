@@ -1,3 +1,10 @@
+# 12-05-26 - 13:50
+- tst12-5
+
+![12-05 top](logfile/12-05-26_1350_top.svg)
+
+![12-05 bottom](logfile/12-05-26_1350_bottom.svg)
+
 # 11-30-26 - 20:49
 - prueba
 
