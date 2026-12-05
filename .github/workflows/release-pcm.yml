@@ -79,11 +79,21 @@ jobs:
             )
 
             # 2. Copiar plugins
+            pkg_src = src / "plugins" / "kicad_workflow"
+            if not pkg_src.is_dir():
+                raise FileNotFoundError(f"No existe {pkg_src}: ¿se subió plugins/kicad_workflow?")
+
             shutil.copytree(
                 src / "plugins",
                 build_dir / "plugins",
                 ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
             )
+
+            # Versión real dentro del paquete (sobrescribe el VERSION del repo).
+            # Tiene que ir DESPUÉS del copytree, o lo pisa y queda siempre 1.0.0.
+            version_file = build_dir / "plugins" / "kicad_workflow" / "VERSION"
+            version_file.parent.mkdir(parents=True, exist_ok=True)
+            version_file.write_text(version, encoding="utf-8")
 
             # 3. Copiar resources
             res_src = src / "resources"
