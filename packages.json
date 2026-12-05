@@ -8,6 +8,7 @@
       "description_full": "Plugin para KiCad que automatiza la generaci\u00f3n de vistas 2D/3D, esquem\u00e1ticos y entradas de logbook.",
       "identifier": "com.github.dasreyxr.kicad-xport-n-push",
       "type": "plugin",
+      "base_version": "1.1",
       "author": {
         "name": "dasreyxr",
         "contact": {
@@ -20,13 +21,13 @@
       },
       "versions": [
         {
-          "version": "1.1.2",
+          "version": "1.0.33",
           "status": "stable",
           "kicad_version": "10.0",
-          "download_url": "https://github.com/DasReyxr/Xport-n-Push/releases/download/v1.1.2/com.github.dasreyxr.kicad-xport-n-push-1.1.2.zip",
-          "download_sha256": "fd5e0163b23644fd5b47c5e31de1f092b3569ab8a13c6268a45a668ff96ad9bb",
-          "download_size": 341842,
-          "install_size": 384215
+          "download_url": "https://github.com/DasReyxr/Xport-n-Push/releases/download/v1.0.33/com.github.dasreyxr.kicad-xport-n-push-1.0.33.zip",
+          "download_sha256": "5948686771ada37d6b13289851688c25c1613bcb2e95fbaf76ca3a8009ec6dbd",
+          "download_size": 343161,
+          "install_size": 387445
         }
       ]
     }
