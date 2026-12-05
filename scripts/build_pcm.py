@@ -5,6 +5,7 @@ Local (no toca el repo; escribe en dist/):
     python3 scripts/build_pcm.py
     python3 scripts/build_pcm.py --version 1.0.5
     python3 scripts/build_pcm.py --check-only      # solo valida, sin empaquetar
+    python3 scripts/build_pcm.py --next            # solo muestra la versión que se publicará
 
 En GitHub Actions se detecta solo (GITHUB_ACTIONS) y escribe en la raíz del repo.
 """
@@ -24,8 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG_NAME = "kicad_workflow"          # carpeta del paquete dentro de plugins/
-# MAJOR.MINOR de las versiones. En CI la versión es <BASE_VERSION>.<número de ejecución>,
-# así que siempre sube. Para pasar de 1.1.x a 1.2.x basta con cambiar esta línea.
+# MAJOR.MINOR mínimos. La versión a publicar es la SIGUIENTE a la de packages.json
+# (1.1.1 -> 1.1.2). Para saltar a 1.2.0 basta con cambiar esta línea a "1.2".
 BASE_VERSION = "1.1"
 DEFAULT_REPO = "DasReyxr/Xport-n-Push"
 BRANCH = "main"
@@ -56,24 +57,45 @@ def parse_version(text):
     return tuple((parts + [0, 0, 0])[:3])
 
 
-def published_version():
-    """Última versión publicada en packages.json (la commitea el workflow), o None."""
+def _version_in(text):
     try:
-        data = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
-        return data["packages"][0]["versions"][0]["version"]
-    except (OSError, ValueError, KeyError, IndexError):
+        return parse_version(json.loads(text)["packages"][0]["versions"][0]["version"])
+    except (ValueError, KeyError, IndexError, TypeError):
         return None
 
 
-def default_version(in_ci):
-    """CI: BASE.<run>. Local: la siguiente a la publicada (o BASE.0 si cambió MAJOR.MINOR)."""
-    run = os.environ.get("GITHUB_RUN_NUMBER")
-    if in_ci and run:
-        return f"{BASE_VERSION}.{run}"
+def published_version(remote=False):
+    """Última versión publicada (packages.json, que commitea el workflow), o None.
+
+    Con remote=True consulta también origin/main, para no depender de que tu copia local
+    esté al día (el bot commitea después de cada release).
+    """
+    found = []
+    if remote:
+        try:
+            subprocess.run(["git", "-C", str(ROOT), "fetch", "origin", BRANCH, "-q"],
+                           capture_output=True, timeout=20)
+            r = subprocess.run(["git", "-C", str(ROOT), "show", f"origin/{BRANCH}:packages.json"],
+                               capture_output=True, text=True, timeout=20)
+            if r.returncode == 0:
+                found.append(_version_in(r.stdout))
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    try:
+        found.append(_version_in((ROOT / "packages.json").read_text(encoding="utf-8")))
+    except OSError:
+        pass
+    found = [v for v in found if v]
+    return ".".join(map(str, max(found))) if found else None
+
+
+def default_version(pub):
+    """Siguiente a la publicada (1.1.1 -> 1.1.2); si BASE_VERSION es mayor, BASE.0."""
     base = parse_version(BASE_VERSION)
-    pub = published_version()
-    if pub and parse_version(pub)[:2] == base[:2]:
-        return f"{base[0]}.{base[1]}.{parse_version(pub)[2] + 1}"
+    if pub:
+        cur = parse_version(pub)
+        if cur[:2] >= base[:2]:
+            return f"{cur[0]}.{cur[1]}.{cur[2] + 1}"
     return f"{base[0]}.{base[1]}.0"
 
 
@@ -238,12 +260,19 @@ def verify_zip(zip_path):
 def main():
     in_ci = bool(os.environ.get("GITHUB_ACTIONS"))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", help=f"p. ej. 1.1.5 (por defecto: {BASE_VERSION}.<ejecución> en CI; la siguiente a la publicada en local)")
+    ap.add_argument("--version", help="p. ej. 1.1.5 (por defecto: la siguiente a la publicada)")
     ap.add_argument("--repo", help="usuario/repo (por defecto se detecta)")
     ap.add_argument("--kicad-version", default="10.0", help="versión mínima de KiCad (por defecto 10.0)")
     ap.add_argument("--out", help="carpeta de salida (CI: raíz del repo; local: dist/)")
     ap.add_argument("--check-only", action="store_true", help="solo validar, sin empaquetar")
+    ap.add_argument("--next", action="store_true", help="solo mostrar la versión que se publicaría")
     args = ap.parse_args()
+
+    pub = published_version(remote=not in_ci)
+    version = args.version or default_version(pub)
+    print(f"Versión publicada: {pub or '(ninguna)'}  →  se publicará: {version}")
+    if args.next:
+        return
 
     meta, errors, warnings = check_sources()
     for w in warnings:
@@ -256,10 +285,8 @@ def main():
     if args.check_only:
         return
 
-    version = args.version or default_version(in_ci)
     if not re.fullmatch(r"\d{1,4}(\.\d{1,4}){0,2}", version):
         fail(f"Versión no válida para el PCM: '{version}' (usa x.y.z numérico)")
-    pub = published_version()
     if pub and parse_version(version) <= parse_version(pub):
         msg = (f"La versión {version} no es mayor que la ya publicada ({pub}): "
                "el PCM no la ofrecería como actualización")

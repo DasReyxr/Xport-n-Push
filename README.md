@@ -33,8 +33,9 @@ Otro intérprete: define `KICAD_WORKFLOW_PYTHON`. Errores de arranque: `~/.cache
 - `kicad_workflow/tasks/`: lógica sin interfaz (`logbook`, `export`, `commit`, `common`).
 - `kicad_workflow/runner.py`: hilo de ejecución y cola de eventos hacia la UI.
 - `kicad_workflow/config.py`: estado de las casillas, por proyecto, en `~/.config/kicad_workflow/`.
+- `kicad_workflow/utils.py`: funciones auxiliares.
 
-## Debugging
+# Debugging
 Probar desde terminal con un proyecto de prueba:
 ```bash
 PYTHONPATH=plugins ~/.venvs/kicad-workflow/bin/python -m kicad_workflow CAD_Test
@@ -43,4 +44,10 @@ PYTHONPATH=plugins ~/.venvs/kicad-workflow/bin/python -m kicad_workflow CAD_Test
 venv
 ```
 ~/.venvs/kicad-workflow/bin/pip 
+```
+
+## PCM Scripts
+Check Next Version
+```bash
+python3 scripts/build_pcm.py --next
 ```
