@@ -24,6 +24,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG_NAME = "kicad_workflow"          # carpeta del paquete dentro de plugins/
+# MAJOR.MINOR de las versiones. En CI la versión es <BASE_VERSION>.<número de ejecución>,
+# así que siempre sube. Para pasar de 1.1.x a 1.2.x basta con cambiar esta línea.
+BASE_VERSION = "1.1"
 DEFAULT_REPO = "DasReyxr/Xport-n-Push"
 BRANCH = "main"
 REQUIRED_META = ("name", "description", "identifier", "type", "author", "license")
@@ -45,6 +48,33 @@ def fail(msg):
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def parse_version(text):
+    """'1.1.33' -> (1, 1, 33); '1.1' -> (1, 1, 0)."""
+    parts = [int(p) for p in str(text).split(".")]
+    return tuple((parts + [0, 0, 0])[:3])
+
+
+def published_version():
+    """Última versión publicada en packages.json (la commitea el workflow), o None."""
+    try:
+        data = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
+        return data["packages"][0]["versions"][0]["version"]
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+def default_version(in_ci):
+    """CI: BASE.<run>. Local: la siguiente a la publicada (o BASE.0 si cambió MAJOR.MINOR)."""
+    run = os.environ.get("GITHUB_RUN_NUMBER")
+    if in_ci and run:
+        return f"{BASE_VERSION}.{run}"
+    base = parse_version(BASE_VERSION)
+    pub = published_version()
+    if pub and parse_version(pub)[:2] == base[:2]:
+        return f"{base[0]}.{base[1]}.{parse_version(pub)[2] + 1}"
+    return f"{base[0]}.{base[1]}.0"
 
 
 def detect_repo(cli_repo):
@@ -208,7 +238,7 @@ def verify_zip(zip_path):
 def main():
     in_ci = bool(os.environ.get("GITHUB_ACTIONS"))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", help="p. ej. 1.0.5 (CI: 1.0.<número de ejecución>; local: 1.0.0)")
+    ap.add_argument("--version", help=f"p. ej. 1.1.5 (por defecto: {BASE_VERSION}.<ejecución> en CI; la siguiente a la publicada en local)")
     ap.add_argument("--repo", help="usuario/repo (por defecto se detecta)")
     ap.add_argument("--kicad-version", default="10.0", help="versión mínima de KiCad (por defecto 10.0)")
     ap.add_argument("--out", help="carpeta de salida (CI: raíz del repo; local: dist/)")
@@ -226,9 +256,16 @@ def main():
     if args.check_only:
         return
 
-    version = args.version or (f"1.0.{os.environ['GITHUB_RUN_NUMBER']}" if in_ci and os.environ.get("GITHUB_RUN_NUMBER") else "1.0.0")
+    version = args.version or default_version(in_ci)
     if not re.fullmatch(r"\d{1,4}(\.\d{1,4}){0,2}", version):
         fail(f"Versión no válida para el PCM: '{version}' (usa x.y.z numérico)")
+    pub = published_version()
+    if pub and parse_version(version) <= parse_version(pub):
+        msg = (f"La versión {version} no es mayor que la ya publicada ({pub}): "
+               "el PCM no la ofrecería como actualización")
+        if in_ci:
+            fail(msg)  # en CI: no se publica una versión que retrocede
+        print(f"⚠ {msg}")
     out = Path(args.out).resolve() if args.out else (ROOT if in_ci else ROOT / "dist")
     repo = detect_repo(args.repo)
 
