@@ -1,37 +1,55 @@
 import json
+import sys
 import webbrowser
 from pathlib import Path
-import tkinter as tk
+
 import customtkinter as ctk
-from PIL import Image
+
+try:
+    from PIL import Image
+except ImportError:  # sin Pillow se muestra un texto en lugar del QR
+    Image = None
 
 REPO_URL = "https://github.com/DasReyxr/Xport-n-Push"
+HERE = Path(__file__).resolve()
+
+
+def _find_resource(name):
+    """Busca resources/<name> en el repo local y en la instalación del PCM
+    (<3rdparty>/resources/<id_del_plugin>/)."""
+    parents = list(HERE.parents)[:6]
+    for i, base in enumerate(parents):
+        yield base / "resources" / name
+        for sub in parents[:i]:
+            yield base / "resources" / sub.name / name
+
+
+def _first_existing(names):
+    for name in names:
+        for cand in _find_resource(name):
+            if cand.is_file():
+                return cand
+    return None
 
 
 def _read_version() -> str:
-    """Lee la versión desde metadata.json (PCM) o packages.json (repo local)."""
-    here = Path(__file__).resolve().parent
-    repo_root = here.parent.parent.parent  # plugins/ o com_github_dasreyxr_kicad-xport-n-push/
-    candidates = [
-        repo_root / "packages.json",                                              # Local
-        repo_root / "metadata.json",                                              # Local
-        repo_root.parent.parent / "metadata" / repo_root.name / "metadata.json",  # Instalado vía PCM
-    ]
-    for path in candidates:
-        if path.is_file():
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                if "packages" in data and data["packages"]:
-                    versions = data["packages"][0].get("versions", [])
-                else:
-                    versions = data.get("versions", [])
-                if versions and isinstance(versions, list):
-                    return versions[0].get("version", "dev")
-            except Exception:
-                pass
+    """VERSION (lo escribe el workflow al empaquetar) o, en desarrollo, los JSON del repo."""
+    try:
+        v = (HERE.parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        if v:
+            return v
+    except OSError:
+        pass
+    root = HERE.parents[3]  # raíz del repo en desarrollo local
+    for path in (root / "packages.json", root / "metadata.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            versions = (data["packages"][0] if data.get("packages") else data).get("versions", [])
+            if versions:
+                return versions[0].get("version", "dev")
+        except (OSError, ValueError, KeyError, IndexError, AttributeError):
+            continue
     return "dev"
-
-
 
 class AboutTab:
     title = "About"
@@ -83,23 +101,16 @@ class AboutTab:
         # Carga resources/QR.png (o qr.png) usando CTkImage nativo
         here = Path(__file__).resolve().parent
         repo_root = here.parent.parent.parent
-        for name in ("QR.png", "qr.png"):
-            for candidate in (
-                repo_root / "resources" / name,
-                repo_root.parent.parent / "resources" / repo_root.name / name,
-            ):
-                if candidate.is_file():
-                    pil_img = Image.open(candidate)
-                    qr_img = ctk.CTkImage(
-                        light_image=pil_img,
-                        dark_image=pil_img,
-                        size=(380, 200),
-                    )
-                    self.qr_label.configure(image=qr_img, text="")
-                    self._qr_ref = qr_img
-                    break
-            if hasattr(self, "_qr_ref"):
-                break
+        qr_path = _first_existing(("QR.png", "qr.png"))
+        if qr_path and Image is not None:
+            try:
+                pil_img = Image.open(qr_path)
+                self._qr_ref = ctk.CTkImage(
+                    light_image=pil_img, dark_image=pil_img, size=(380, 200)
+                )
+                self.qr_label.configure(image=self._qr_ref, text="")
+            except Exception as e:  # decorativo: queda el texto «[ QR GitHub ]»
+                print(f"[about] no se pudo cargar el QR: {e}", file=sys.stderr)
 
 
         # Link clicable al repositorio

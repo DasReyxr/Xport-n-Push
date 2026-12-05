@@ -5,7 +5,9 @@ from datetime import datetime
 from pathlib import Path
 
 
-from .common import TaskError, render_3d, export_pcb_2d
+from .common import TaskError, export_pcb_2d, export_schematic_svg
+
+IMAGE_KEYS = ("top", "bottom", "schematic")  # orden en el README
 
 _BULLET = re.compile(r"^[-*]\s+")
 
@@ -45,7 +47,7 @@ def format_entry(now, lines, images=None):
 def _unique_stem(logdir, now):
     base = now.strftime("%m-%d-%y_%H%M")
     stem, n = base, 2
-    while (logdir / f"{stem}_top.svg").exists():
+    while any((logdir / f"{stem}_{k}.svg").exists() for k in IMAGE_KEYS):
         stem, n = f"{base}-{n}", n + 1
     return stem
 
@@ -69,17 +71,22 @@ def run(project, opts, report, ctx):
         raise TaskError("El Logbook está vacío")
 
     now = datetime.now()
+    wanted = [k for k in IMAGE_KEYS if opts.get(k)]
     images = []
-    if opts.get("capture", True):
+    if wanted:
         stem = _unique_stem(project.logdir, now)
-        report.status("Logbook: exportando vistas 2D del PCB…")
-        for side in ("top", "bottom"):
-            name = f"{stem}_{side}.svg"
-            export_pcb_2d(project, project.logdir / name, report, ctx,
-                          side=side, mirror=False, tag=f"logbook-{side}")
-            images.append((side, name))
+        report.status("Logbook: exportando imágenes…")
+        for key in wanted:
+            name = f"{stem}_{key}.svg"
+            dest = project.logdir / name
+            if key == "schematic":
+                export_schematic_svg(project, dest, report, ctx, tag="logbook-sch")
+            else:
+                export_pcb_2d(project, dest, report, ctx, side=key, mirror=False,
+                              tag=f"logbook-{key}")
+            images.append((key, name))
     else:
-        report.log("[logbook] Sin captura: la casilla «Incluir captura» está desmarcada")
+        report.log("[logbook] Sin imágenes: no hay ninguna casilla marcada")
 
     report.status("Logbook: escribiendo README…")
     prepend_to_readme(project.readme, format_entry(now, lines, images))

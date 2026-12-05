@@ -1,3 +1,12 @@
+# 12-05-26 - 14:03
+- Elalbum
+
+![12-05 top](logfile/12-05-26_1403_top.svg)
+
+![12-05 bottom](logfile/12-05-26_1403_bottom.svg)
+
+![12-05 schematic](logfile/12-05-26_1403_schematic.svg)
+
 # 12-05-26 - 13:50
 - tst12-5
 

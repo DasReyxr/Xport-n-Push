@@ -5,7 +5,7 @@ import subprocess
 
 from .common import TaskError, run_cmd
 
-DEFAULT_PATHS = ["README.md", "logfile/", "exports"]
+DEFAULT_PATHS = ["README.md", "logfile/", "exports", "."]
 
 
 def parse_paths(text):

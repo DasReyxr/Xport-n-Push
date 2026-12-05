@@ -74,9 +74,8 @@ jobs:
                 "kicad_version": "10.0"
             }]
 
-            (build_dir / "metadata.json").write_text(
-                json.dumps(meta, indent=2),
-                encoding="utf-8"
+            (build_dir / "plugins" / "kicad_workflow" / "VERSION").write_text(
+                version, encoding="utf-8"
             )
 
             # 2. Copiar plugins
