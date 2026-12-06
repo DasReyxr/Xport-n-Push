@@ -1,3 +1,25 @@
+# 12-05-26 - 19:12
+- Tst12-5-712
+
+<table>
+  <tr>
+    <th align="center">Schematic Render</th>
+    <th align="center">Top Copper</th>
+    <th align="center">Bottom Copper</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="logfile/12-05-26_1912_schematic.svg" width="280" alt="KiCad schematic">
+    </td>
+    <td align="center">
+      <img src="logfile/12-05-26_1912_top.svg" width="280" alt="Top Copper">
+    </td>
+    <td align="center">
+      <img src="logfile/12-05-26_1912_bottom.svg" width="280" alt="Bottom copper routing">
+    </td>
+  </tr>
+</table>
+
 # 12-05-26 - 14:03
 - Elalbum
 
