@@ -57,20 +57,22 @@ def parse_version(text):
     return tuple((parts + [0, 0, 0])[:3])
 
 
-def _version_in(text):
+def _entries_in(text):
+    """Lista de versiones (dicts) del primer paquete de un packages.json."""
     try:
-        return parse_version(json.loads(text)["packages"][0]["versions"][0]["version"])
+        versions = json.loads(text)["packages"][0]["versions"]
+        return [v for v in versions if isinstance(v, dict) and v.get("version")]
     except (ValueError, KeyError, IndexError, TypeError):
-        return None
+        return []
 
 
-def published_version(remote=False):
-    """Última versión publicada (packages.json, que commitea el workflow), o None.
+def load_published(remote=False):
+    """Versiones ya publicadas (packages.json, que commitea el workflow).
 
     Con remote=True consulta también origin/main, para no depender de que tu copia local
-    esté al día (el bot commitea después de cada release).
+    esté al día. Se queda con la lista que tenga la versión más alta.
     """
-    found = []
+    texts = []
     if remote:
         try:
             subprocess.run(["git", "-C", str(ROOT), "fetch", "origin", BRANCH, "-q"],
@@ -78,15 +80,43 @@ def published_version(remote=False):
             r = subprocess.run(["git", "-C", str(ROOT), "show", f"origin/{BRANCH}:packages.json"],
                                capture_output=True, text=True, timeout=20)
             if r.returncode == 0:
-                found.append(_version_in(r.stdout))
+                texts.append(r.stdout)
         except (OSError, subprocess.TimeoutExpired):
             pass
     try:
-        found.append(_version_in((ROOT / "packages.json").read_text(encoding="utf-8")))
+        texts.append((ROOT / "packages.json").read_text(encoding="utf-8"))
     except OSError:
         pass
-    found = [v for v in found if v]
-    return ".".join(map(str, max(found))) if found else None
+    lists = [e for e in (_entries_in(t) for t in texts) if e]
+    if not lists:
+        return []
+    return max(lists, key=lambda lst: max(parse_version(v["version"]) for v in lst))
+
+
+def published_version(remote=False):
+    entries = load_published(remote)
+    if not entries:
+        return None
+    return ".".join(map(str, max(parse_version(v["version"]) for v in entries)))
+
+
+def history_entries(new_version):
+    """Versiones anteriores que se conservan en packages.json (más nueva primero).
+
+    Se descartan las incoherentes (sin hash/URL, o cuya URL no apunta al release de su
+    versión, p. ej. una versión editada a mano) y la que se está reconstruyendo.
+    """
+    keep, dropped = [], []
+    for e in load_published(remote=False):
+        ver = e["version"]
+        ok_fields = e.get("download_url") and e.get("download_sha256")
+        if not ok_fields or f"/download/v{ver}/" not in e["download_url"]:
+            dropped.append(ver)
+        elif parse_version(ver) != parse_version(new_version):
+            keep.append(e)
+    for ver in dropped:
+        print(f"⚠ Se descarta la versión {ver} del historial: su URL/hash no corresponde a su release")
+    return sorted(keep, key=lambda e: parse_version(e["version"]), reverse=True)
 
 
 def default_version(pub):
@@ -210,13 +240,16 @@ def build(meta, version, kicad_version, repo, out):
 
     download_url = f"https://github.com/{repo}/releases/download/{tag}/{zip_name}"
     pkg_entry = dict(meta)
+    previous = history_entries(version)
     pkg_entry["versions"] = [{
         "version": version, "status": "stable", "kicad_version": kicad_version,
         "download_url": download_url,
         "download_sha256": sha256(zip_path.read_bytes()),
         "download_size": zip_path.stat().st_size,
         "install_size": install_size,
-    }]
+    }] + previous
+    print("✔ Historial en packages.json: " + ", ".join(
+        [f"{version} (nueva)"] + [e["version"] for e in previous]))
     packages_bytes = json.dumps(
         {"name": f"Repositorio de {repo_name}", "packages": [pkg_entry]}, indent=2
     ).encode("utf-8")

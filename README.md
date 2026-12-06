@@ -1,6 +1,24 @@
 # Xport-n-Push
-![img](resources/Iconbig.png)
-![UI](src/README/image-1.png)
+
+
+<table>
+  <tr>
+    <th align="center">LogBook (1)</th>
+    <th align="center">Xport (2)</th>
+    <th align="center">Commit (3)</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="src/README/image-2.png" width="280" alt="LogBook">
+    </td>
+    <td align="center">
+      <img src="src/README/image-1.png" width="280" alt="Xport">
+    </td>
+    <td align="center">
+      <img src="src/README/image-3.png" width="280" alt="Commit">
+    </td>
+  </tr>
+</table>
 Plugin para KiCad que automatiza la generación de vistas 2D/3D, esquemáticos y entradas de logbook.
 Un botón en el editor de PCB abre una ventana con tres pestañas independientes:
 
@@ -47,6 +65,10 @@ venv
 ```
 
 ## PCM Scripts
+Only Validates
+```bash
+python3 scripts/build_pcm.py --check-only
+```
 Check Next Version
 ```bash
 python3 scripts/build_pcm.py --next
