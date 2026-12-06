@@ -8,9 +8,9 @@ from ..tasks import logbook as task
 from .base import BaseTab
 
 IMAGE_OPTIONS = [  # (clave, texto, valor por defecto)
+    ("schematic", "Esquemático", True),
     ("top", "PCB superior", True),
-    ("bottom", "PCB inferior", True),
-    ("schematic", "Esquemático", False),
+    ("bottom", "PCB inferior", True)
 ]
 
 class LogbookTab(BaseTab):

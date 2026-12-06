@@ -2,6 +2,8 @@
 
 import sys
 from pathlib import Path 
+import os
+
 
 
 def main():
@@ -25,6 +27,9 @@ def main():
         root.withdraw()
         messagebox.showerror("Workflow", str(e))
         return 1
+    scale = float(os.environ.get("KICAD_WORKFLOW_SCALE", "1.3"))
+    ctk.set_widget_scaling(scale)
+    ctk.set_window_scaling(scale)
 
     ctk.set_appearance_mode("system")
     ctk.set_default_color_theme(str(Path(__file__).with_name("theme.json")))

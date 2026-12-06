@@ -8,6 +8,12 @@ from pathlib import Path
 from .common import TaskError, export_pcb_2d, export_schematic_svg
 
 IMAGE_KEYS = ("top", "bottom", "schematic")  # orden en el README
+TABLE_COLUMNS = [  # (clave, encabezado, alt) en el orden en que salen las columnas
+    ("schematic", "Schematic Render", "KiCad schematic"),
+    ("top", "Top Copper", "Top Copper"),
+    ("bottom", "Bottom Copper", "Bottom copper routing"),
+]
+IMAGE_WIDTH = 280
 
 _BULLET = re.compile(r"^[-*]\s+")
 
@@ -28,18 +34,37 @@ def parse_lines(text):
             out.append(indent + body)
     return out
 
+def images_table(images):
+    """Tabla HTML con una columna por imagen elegida (sin líneas en blanco dentro)."""
+    files = dict(images)
+    cols = [(k, head, alt) for k, head, alt in TABLE_COLUMNS if k in files]
+    if not cols:
+        return ""
+    out = "<table>\n  <tr>\n"
+    for _, head, _ in cols:
+        out += f'    <th align="center">{head}</th>\n'
+    out += "  </tr>\n  <tr>\n"
+    for key, _, alt in cols:
+        out += (
+            '    <td align="center">\n'
+            f'      <img src="logfile/{files[key]}" width="{IMAGE_WIDTH}" alt="{alt}">\n'
+            "    </td>\n"
+        )
+    out += "  </tr>\n</table>\n"
+    return out
+
 
 def format_entry(now, lines, images=None):
-    """images: lista de (etiqueta, archivo), p. ej. [("top", "..._top.svg")]."""
+    """images: lista de (clave, archivo), p. ej. [("top", "..._top.svg")]."""
     entry = f"# {now.strftime('%m-%d-%y - %H:%M')}\n"
     for i, line in enumerate(lines):
         indent, body = split_indent(line)
         if i == 0:
             indent = ""  # un primer punto sangrado se vería como bloque de código
         entry += f"{indent}- {body}\n"
-    for label, name in images or []:
-        # Línea en blanco antes de cada imagen: no se pega al bullet ni a la otra imagen
-        entry += f"\n![{now.strftime('%m-%d')} {label}](logfile/{name})\n"
+    table = images_table(images)
+    if table:
+        entry += "\n" + table  # línea en blanco: la tabla no se pega a la lista
     return entry + "\n"
 
 
